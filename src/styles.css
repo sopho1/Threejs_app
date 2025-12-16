@@ -1,0 +1,54 @@
+:root{
+	--bg:#0b1020;
+	--muted:#9aa4b2;
+	--accent:#6ee7b7;
+	--glass: rgba(255,255,255,0.06);
+	--container:1200px;
+}
+
+html,body,#root{height:100%;margin:0}
+body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:var(--bg); color:#e6eef6}
+#root{min-height:100vh}
+
+.container{max-width:var(--container);margin:0 auto;padding:0 20px}
+
+/* Nav / Hero */
+.hero{position:relative;height:78vh;min-height:520px;display:block;overflow:hidden}
+.hero-bg{position:absolute;inset:0}
+.hero-bg > div{width:100%;height:100%}
+.hero-overlay{position:relative;z-index:5;pointer-events:auto}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{font-weight:700;font-size:20px;letter-spacing:0.4px}
+.nav-right{display:flex;gap:12px;align-items:center}
+.nav-link{color:var(--muted);text-decoration:none;font-size:15px}
+
+.hero-center{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;height:calc(78vh - 80px);gap:18px}
+.hero-title{font-size:48px;line-height:1.02;margin:0;font-weight:800;max-width:780px}
+.hero-sub{color:var(--muted);font-size:18px;max-width:680px;margin:0}
+.hero-ctas{display:flex;gap:12px;margin-top:8px}
+
+/* Buttons */
+.btn{display:inline-block;padding:10px 16px;border-radius:10px;border:none;cursor:pointer;text-decoration:none;font-weight:600}
+.btn.primary{background:linear-gradient(90deg,#00d4a6,#00a3ff);color:#00101a;box-shadow:0 6px 18px rgba(0,163,255,0.12)}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.08);color:var(--muted)}
+
+/* Content */
+.content{background:linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.05) 100%)}
+.features{padding:64px 0}
+.features h2{font-size:28px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--glass);padding:20px;border-radius:12px;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(2,6,23,0.6)}
+.card h3{margin:0 0 8px 0}
+.card p{margin:0;color:var(--muted)}
+
+.cta-section{padding:56px 0;text-align:center}
+.cta-row{display:flex;gap:12px;justify-content:center;margin-top:12px}
+
+.site-footer{padding:28px 0;color:var(--muted);text-align:center}
+
+/* Responsive */
+@media (max-width:900px){
+	.grid{grid-template-columns:1fr}
+	.hero-title{font-size:34px}
+	.hero-center{padding-top:40px;align-items:center;text-align:center}
+}

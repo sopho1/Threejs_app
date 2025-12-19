@@ -1,23 +1,86 @@
 import React, { useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useNavigate } from 'react-router-dom'
 
 export default function SignIn() {
-  const [form, setForm] = useState({ email: '', password: '' })
+  const navigate = useNavigate()
+  const [mode, setMode] = useState('login') // login | signup | reset
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
   const [errors, setErrors] = useState({})
-  const [signedIn, setSignedIn] = useState(false)
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+  })
 
   const validate = () => {
     const e = {}
     if (!form.email.match(/^\S+@\S+\.\S+$/)) e.email = 'Valid email required'
-    if (!form.password) e.password = 'Password is required'
+    if (mode !== 'reset' && !form.password) e.password = 'Password required'
+    if (mode === 'signup' && !form.name.trim()) e.name = 'Name required'
     setErrors(e)
     return Object.keys(e).length === 0
   }
 
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault()
     if (!validate()) return
-    setSignedIn(true)
-    setForm({ email: '', password: '' })
+
+    setLoading(true)
+    setMessage('')
+    setErrors({})
+
+    try {
+      // 🔐 PASSWORD RESET
+      if (mode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          form.email,
+          { redirectTo: window.location.origin + '/reset-password' }
+        )
+        if (error) throw error
+        setMessage('Password reset email sent.')
+        return
+      }
+
+      // 🔑 LOGIN
+      if (mode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: form.email,
+          password: form.password,
+        })
+        if (error) throw error
+        navigate('/welcome')
+        return
+      }
+
+      // ✨ SIGNUP
+      const { data, error } = await supabase.auth.signUp({
+        email: form.email,
+        password: form.password,
+      })
+      if (error) throw error
+
+      // 🧾 SAVE PROFILE WITH ROLE
+      await supabase.from('profiles').insert({
+        id: data.user.id,
+        name: form.name,
+        email: form.email,
+        role: 'user', // default role
+      })
+
+      // Auto-login after signup
+      await supabase.auth.signInWithPassword({
+        email: form.email,
+        password: form.password,
+      })
+
+      navigate('/welcome')
+    } catch (err) {
+      setMessage(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const inputStyle = error => ({
@@ -28,128 +91,103 @@ export default function SignIn() {
     background: 'rgba(11,13,18,0.95)',
     color: '#fff',
     outline: 'none',
-    transition: 'border 0.25s, box-shadow 0.25s',
   })
 
   return (
     <main
       style={{
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         minHeight: '100vh',
-        padding: 24,
         background: '#0a0c12',
         color: '#e5e7eb',
+        padding: 24,
       }}
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 400,
-          padding: 32,
-          borderRadius: 16,
-          background: 'rgba(255,255,255,0.02)',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-        }}
-      >
-        <h1 style={{ fontSize: 32, marginBottom: 8, textAlign: 'center' }}>
-          Sign In
+      <div style={{ width: '100%', maxWidth: 400, padding: 32, borderRadius: 16, background: 'rgba(255,255,255,0.02)' }}>
+        <h1 style={{ textAlign: 'center', marginBottom: 8 }}>
+          {mode === 'login' && 'Sign In'}
+          {mode === 'signup' && 'Create Account'}
+          {mode === 'reset' && 'Reset Password'}
         </h1>
         <p style={{ fontSize: 14, color: '#9ca3af', marginBottom: 24, textAlign: 'center' }}>
-          Access your projects and manage your 3D experiences
+          {mode === 'login'
+            ? 'Access your projects and manage your 3D experiences'
+            : mode === 'reset'
+            ? 'Enter your email to reset your password'
+            : 'Create an account to get started'}
         </p>
-
         <form onSubmit={submit}>
-          {/* EMAIL */}
+          {mode === 'signup' && (
+            <div style={{ marginBottom: 18 }}>
+              <label>Name</label>
+              <input
+                value={form.name}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                style={inputStyle(errors.name)}
+              />
+            </div>
+          )}
+
           <div style={{ marginBottom: 18 }}>
-            <label style={{ display: 'block', marginBottom: 6 }}>Email</label>
+            <label>Email</label>
             <input
-              type="email"
               value={form.email}
               onChange={e => setForm({ ...form, email: e.target.value })}
               style={inputStyle(errors.email)}
-              placeholder="you@example.com"
             />
-            {errors.email && (
-              <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 4 }}>
-                {errors.email}
-              </div>
-            )}
           </div>
 
-          {/* PASSWORD */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ display: 'block', marginBottom: 6 }}>Password</label>
-            <input
-              type="password"
-              value={form.password}
-              onChange={e => setForm({ ...form, password: e.target.value })}
-              style={inputStyle(errors.password)}
-              placeholder="********"
-            />
-            {errors.password && (
-              <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 4 }}>
-                {errors.password}
-              </div>
-            )}
-          </div>
-
-          {/* BUTTON */}
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <button
-              type="submit"
-              style={{
-                width: '100%',
-                padding: '12px 0',
-                borderRadius: 10,
-                border: 'none',
-                background: '#4f8cff',
-                color: '#fff',
-                fontSize: 16,
-                fontWeight: 500,
-                cursor: 'pointer',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.transform = 'translateY(-2px)'
-                e.currentTarget.style.boxShadow =
-                  '0 10px 30px rgba(79,140,255,0.4)'
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.transform = 'none'
-                e.currentTarget.style.boxShadow = 'none'
-              }}
-            >
-              Sign In
-            </button>
-          </div>
-
-          {signedIn && (
-            <div
-              style={{
-                marginTop: 20,
-                textAlign: 'center',
-                color: '#4ade80',
-                animation: 'fadeIn 0.4s ease',
-              }}
-            >
-              Successfully signed in!
+          {mode !== 'reset' && (
+            <div style={{ marginBottom: 24 }}>
+              <label>Password</label>
+              <input
+                type="password"
+                value={form.password}
+                onChange={e => setForm({ ...form, password: e.target.value })}
+                style={inputStyle(errors.password)}
+              />
             </div>
           )}
-        </form>
-      </div>
 
-      {/* KEYFRAMES */}
-      <style>
-        {`
-          @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-          }
-        `}
-      </style>
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: '100%',
+              padding: 12,
+              borderRadius: 10,
+              background: '#4f8cff',
+              border: 'none',
+              color: '#fff',
+            }}
+          >
+            {loading ? 'Please wait...' : 'Continue'}
+          </button>
+        </form>
+
+        {message && <p style={{ marginTop: 16, textAlign: 'center' }}>{message}</p>}
+
+        <div style={{ marginTop: 24, textAlign: 'center', fontSize: 14 }}>
+          {mode === 'login' && (
+            <>
+              <span onClick={() => setMode('signup')} style={{ color: '#4f8cff', cursor: 'pointer' }}>
+                Create account
+              </span>{' '}
+              ·{' '}
+              <span onClick={() => setMode('reset')} style={{ color: '#4f8cff', cursor: 'pointer' }}>
+                Forgot password?
+              </span>
+            </>
+          )}
+          {mode !== 'login' && (
+            <span onClick={() => setMode('login')} style={{ color: '#4f8cff', cursor: 'pointer' }}>
+              Back to sign in
+            </span>
+          )}
+        </div>
+      </div>
     </main>
   )
 }

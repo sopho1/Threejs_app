@@ -97,7 +97,7 @@ export default function Contact() {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
+            alignItems: 'strey',
             background: 'rgba(255,255,255,0.04)',
             border: '1px solid rgba(255,255,255,0.1)',
             borderRadius: 18,
@@ -106,7 +106,7 @@ export default function Contact() {
           }}
         >
           {/* NAME */}
-          <div style={{ marginBottom: 18, width: '100%' }}>
+          <div style={{ marginBottom: 18, width: '90%' }}>
             <label>Name</label>
             <input
               value={form.name}
@@ -122,7 +122,7 @@ export default function Contact() {
           </div>
 
           {/* EMAIL */}
-          <div style={{ marginBottom: 18, width: '100%' }}>
+          <div style={{ marginBottom: 18, width: '90%' }}>
             <label>Email</label>
             <input
               value={form.email}
@@ -138,7 +138,7 @@ export default function Contact() {
           </div>
 
           {/* MESSAGE */}
-          <div style={{ marginBottom: 24, width: '100%' }}>
+          <div style={{ marginBottom: 24, width: '90%' }}>
             <label>Message</label>
             <textarea
               rows={4}
